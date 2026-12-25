@@ -1,6 +1,7 @@
 // Only the lobby loads in single player. Joining opens one connection to the game server.
 import { MAP_ID, MAPS, mapOfCode, travel, takeErrand } from '../maps/maps.js';
 import { CODE } from '../maps/room.js';
+import { teamOf } from './team.js';
 const COLORS = [0xd9603b, 0x6fa3b8, 0xc9a94a, 0x86a35a, 0xb07fa8, 0x5fa58f, 0xc98a73, 0x9aa0c0];
 let ui = null;
 for (const type of ['keydown', 'keyup']) addEventListener(type, e => ui?.key(e), true);
@@ -113,7 +114,7 @@ export function createNet(ctx) {
 
   function admit(info) {
     const color = COLORS[info.id - 1];
-    const avatar = makeAvatar(ctx, { color });
+    const avatar = makeAvatar(ctx, { color, team: teamOf(info.id) });
     avatar.root.visible = false;
     avatar.setName(info.nick);
     avatar.setWeapon(info.weapon);

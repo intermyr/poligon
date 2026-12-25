@@ -44,7 +44,9 @@ npm run dev
 
 Open http://localhost:5180. Vite runs the client and game server together. The browser opens a socket only when you create or join a room.
 
-`viewer.html?weapon=m4a1` shows a single gun. The scripts in `tools/` drive an installed Chrome for screenshots and checks, for example `node tools/smoke.mjs` while the dev server is running.
+`viewer.html?weapon=m4a1` shows a single gun. `soldiers.html?pose=aim|run|crouch|prone|dead` shows both player models on the dev server. The scripts in `tools/` drive an installed Chrome for screenshots and checks, for example `node tools/smoke.mjs` while the dev server is running.
+
+`npm run build && npm run bot` starts a local server with one bot in a room and prints the link. The bot walks a circuit and shows every movement.
 
 ## Run the production server
 

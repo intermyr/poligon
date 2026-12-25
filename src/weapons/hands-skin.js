@@ -12,7 +12,8 @@ function blur(a, w, h, r, passes = 2) { if (r < 1) return a; const o = new Float
 const NZ = 256, noiseTab = (seed, freqs) => { const r = rng(seed), a = new Float32Array(NZ * NZ); for (const [f, amp] of freqs) { const L = Array.from({ length: f * f }, r); for (let y = 0; y < NZ; y++) for (let x = 0; x < NZ; x++) { const u = x / NZ * f, v = y / NZ * f, i = floor(u), j = floor(v), a0 = sm(u - i), b0 = sm(v - j), q = (m, n) => L[(n % f) * f + (m % f)]; a[y * NZ + x] += amp * ((q(i, j) * (1 - a0) + q(i + 1, j) * a0) * (1 - b0) + (q(i, j + 1) * (1 - a0) + q(i + 1, j + 1) * a0) * b0 - 0.5); } } return a; };
 
 /* ---------- artwork ---------- */
-const OLIVE = '#4d4f42', BLACK = '#252623', TPR = '#1d1e1c', TAN = '#75624a', SUEDE = '#4b3d30', THREAD = '#6d6b55', TANTHREAD = '#a08d69';
+// one dark tone all over: back and palm differ in material, not in colour
+const OLIVE = '#565a4c', BLACK = '#343531', TPR = '#2a2b29', TAN = '#504d44', SUEDE = '#3d3a33', THREAD = '#6e6e60', TANTHREAD = '#6f6a5d';
 const MM = (p) => [p[0] * 1000, p[1] * 1000];
 /** outline of a strip along a finger from u0 to u1 (mm), half width k * radius, rounded ends */
 function strip(c, f, u0, u1, k0, k1 = k0, round = 0.5) {
@@ -61,7 +62,7 @@ function paint(side, hem) {
     const tag = (c) => { c.beginPath(); c.roundRect(17, -8, 22, 12, 1); }; fill(tag, '#2c2d28', 0.85); relief(0.5, 0.2, (c) => { tag(c); c.fill(); }); holes((c) => { c.beginPath(); c.roundRect(18, -7, 20, 10, 0.6); }, 0.35, [1.3, 0.7]); col.strokeStyle = '#8a8871'; col.lineWidth = 0.9; col.globalAlpha = 0.75; col.beginPath(); for (const k of [0, 1, 2]) { col.moveTo(23 + k * 3.4, -5); col.lineTo(26 + k * 3.4, -2); col.lineTo(23 + k * 3.4, 1); } col.stroke(); col.globalAlpha = 1;
   } else {
     for (const f of F) { const th = f === THUMB, e = tipU(f), s = th ? 8 : 6; const P = (c) => strip(c, f, s, e + 3, 0.74, 0.80, 0.0); fill(P, TAN, 0.74, 'g'); holes((c) => { for (const g of [-1, 1]) { c.moveTo(0, 0); } strip(c, f, th ? 22 : f.u[1] * 520, e - 2.2, 0.76, 0.80, 0.35); });
-      const tip = (c) => strip(c, f, e - 19, e - 1.6, 0.66, 0.70, 0.5); fill(tip, f === THUMB || f === FINGERS[0] ? SUEDE : '#635139', 0.78, 'g'); relief(0.5, 0.22, (c) => { tip(c); c.fill(); }); holes((c) => strip(c, f, e - 18, e - 2.6, 0.56, 0.60, 0.5));
+      const tip = (c) => strip(c, f, e - 19, e - 1.6, 0.66, 0.70, 0.5); fill(tip, f === THUMB || f === FINGERS[0] ? SUEDE : '#46433b', 0.78, 'g'); relief(0.5, 0.22, (c) => { tip(c); c.fill(); }); holes((c) => strip(c, f, e - 18, e - 2.6, 0.56, 0.60, 0.5));
       relief(-0.5, 0.45, (c) => { c.lineWidth = 0.9; for (const [u, k] of (th ? [[f.u[1] * 1000, 1], [f.u[2] * 1000, 1]] : [[f.u[1] * 1000 - 1.5, 1], [f.u[1] * 1000 + 1.6, 0.8], [f.u[2] * 1000, 0.9], [f.u[1] * 1000 * 0.5, 0.8]])) { const w = f.rad(u / 1000) * 0.68 * k; line(c, [MM(f.at(u / 1000, -w)), MM(f.at((u + 0.9) / 1000, 0)), MM(f.at(u / 1000, w))]); c.stroke(); } }, false); }
     const patch = (c) => blob(c, [[4, -8], [8, 12], [22, 26], [38, 44], [56, 52], [66, 44], [80, 38], [84, 24], [78, 12], [60, 6], [44, 2], [30, -8], [14, -14]]); fill(patch, SUEDE, 0.86, 'g'); relief(0.65, 0.25, (c) => { patch(c); c.fill(); }); holes(patch);
     const heel = [[[8, -20], [24, -17], [26, -36], [8, -34]], [[29, -17], [45, -15], [48, -37], [30, -37]], [[51, -15], [65, -15], [70, -37], [53, -38]]]; for (const h of heel) { const P = (c) => blob(c, h.flatMap((p, i) => { const n = h[(i + 1) % 4]; return [[p[0] * 0.85 + n[0] * 0.15, p[1] * 0.85 + n[1] * 0.15], [p[0] * 0.15 + n[0] * 0.85, p[1] * 0.15 + n[1] * 0.85]]; })); relief(1.3, 1.1, (c) => { P(c); c.fill(); }); holes(P); }
@@ -106,15 +107,19 @@ function micro() {
 }
 const BUMP = /* glsl */`
 vec3 microBump(vec3 vp, vec3 N, float h, vec2 dh, float fd){ vec3 sx = dFdx(vp), sy = dFdy(vp), r1 = cross(sy, N), r2 = cross(N, sx); float det = dot(sx, r1) * fd; vec3 g = sign(det) * (dh.x * r1 + dh.y * r2); return normalize(abs(det) * N - g); }`;
+/** back and palm artwork meet at the edge of the hand: blended per pixel, or the triangles would show as teeth */
+const HALVES = /* glsl */`vec4 halves(sampler2D t, vec2 uv){ vec2 p = vec2(uv.x, mod(uv.y, 0.5)); return mix(texture2D(t, p), texture2D(t, p + vec2(0.0, 0.5)), smoothstep(-0.10, 0.10, vBindN.z)); }
+#define ATLAS(t, uv) halves(t, uv)`;
 /** glove and sleeve share one shader; uTri 1 = micro surface from bind space (no UV stretch), 0 = from UV */
 function cloth({ map, normal, tri, kinds, scale, depth, fuzz }) {
   const m = new THREE.MeshStandardMaterial({ map, normalMap: normal, roughness: 1, metalness: 0, vertexColors: true, envMapIntensity: 0.9 }), u = { uMicro: { value: MICRO ??= micro() }, uScale: { value: scale }, uDepth: { value: depth }, uFuzz: { value: fuzz } };
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u); s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vBind, vBindN;`).replace('#include <begin_vertex>', `#include <begin_vertex>\nvBind = position; vBindN = normal;`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vBind, vBindN; uniform sampler2D uMicro; uniform vec2 uScale; uniform vec3 uDepth, uFuzz;\n${BUMP}`)
-      .replace('#include <roughnessmap_fragment>', `float roughnessFactor = roughness * texture2D(map, vMapUv).a;`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vBind, vBindN; uniform sampler2D uMicro; uniform vec2 uScale; uniform vec3 uDepth, uFuzz;\n${BUMP}\n${tri ? HALVES : '#define ATLAS(t, uv) texture2D(t, uv)'}`)
+      .replace('#include <map_fragment>', 'vec4 mT = ATLAS(map, vMapUv); diffuseColor.rgb *= mT.rgb;')
+      .replace('#include <roughnessmap_fragment>', `float roughnessFactor = roughness * mT.a;`)
       .replace('#include <normal_fragment_maps>', `
-        vec4 nT = texture2D(normalMap, vNormalMapUv); vec2 nx = nT.xy * 2.0 - 1.0; normal = normalize(tbn * vec3(nx * normalScale, sqrt(max(0.05, 1.0 - dot(nx, nx)))));
+        vec4 nT = ATLAS(normalMap, vNormalMapUv); vec2 nx = nT.xy * 2.0 - 1.0; normal = normalize(tbn * vec3(nx * normalScale, sqrt(max(0.05, 1.0 - dot(nx, nx)))));
         ${tri ? 'vec3 bn = abs(normalize(vBindN)); vec2 mu = bn.z > max(bn.x, bn.y) ? vBind.xy : bn.y > bn.x ? vBind.xz : vBind.zy;' : 'vec2 mu = vNormalMapUv * vec2(0.90, 1.0);'}
         vec2 muA = mu * uScale.x, muB = mu * uScale.y, ax = dFdx(vBind.xy) * 0.0; vec3 kd = ${kinds}; vec2 dA = vec2(0.0), gx = dFdx(muA), gy = dFdy(muA), hx = dFdx(muB), hy = dFdy(muB);
         ${tri ? 'gx = clamp(gx, -0.25, 0.25); gy = clamp(gy, -0.25, 0.25); hx = clamp(hx, -0.25, 0.25); hy = clamp(hy, -0.25, 0.25);' : ''}

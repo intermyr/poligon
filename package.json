@@ -8,7 +8,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "start": "node server/index.js",
-    "test": "node tools/test-proto.mjs && node --test tools/server.test.mjs",
+    "test": "node tools/test-proto.mjs && node tools/test-motion.mjs && node --test tools/server.test.mjs",
+    "bot": "node tools/bot.mjs",
     "test:net": "npm run build && node tools/test-net.mjs",
     "bake:map": "node tools/bake-map.mjs"
   },

@@ -38,3 +38,24 @@ NB: with `G.manual=true` the loop is frozen, step it yourself; end with a step s
 
 ## Visual direction
 World: a worn Eastern-European proving ground in late autumn. Wet clay, gravel, dead grass, birches and pines, cracked concrete, faded olive paint, rust, sandbags; muted, low saturation, soft overcast light with real contrast in contact shadows. UI tokens in `src/ui/tokens.css`: matte olive-black ink, bone text, ONE accent (range-flag orange `--flag`), condensed Sofia Sans for labels, Martian Mono for numbers. Military data-plate / stencil / field-manual character. No glassmorphism, no glow, no gradient text, no rounded cards, no emoji.
+
+## Player models
+
+- `src/net/avatar.js` poses 16 bones for every remote player. `src/net/soldier.js` supplies the mesh and textures for team A or B, which are loaded when a room is joined. If they fail to load, the procedural figure from `avatar-body.js` is used.
+- `src/net/team.js` picks the look from the slot: odd slots are team A, even slots are team B. This is appearance only. There are no team rules, scores or friendly fire settings. The arm band keeps the player's own colour.
+- Hitboxes come from `avatar-body.js` on the client and the server. They do not depend on the model.
+
+## Player movement
+
+- `src/net/gait.js` blends captured walks and runs by speed and direction. `gait-data.js` holds the averaged cycles. There is no real sprint, crouched or fast sideways capture in it: those are extrapolated from the nearest cycle.
+- `stepFeet` in `avatar.js` keeps a standing foot fixed in the world, and the hips and knees follow by inverse kinematics. Leaning into starts and stops, bending on landing and the gun lagging behind a turn are added on top.
+- The server poses its hitboxes with the same code, so a change here moves the hitboxes too.
+- `fight` in `avatar.js` is the fighting stance: bent knees, rounded back, head forward. Keep the top of the standing head above 1.70 m. The player's own eyes are at 1.68 m, and he must not shoot over cover that hides his head.
+- `soldiers.html?film=8&view=side&go=4.2,0` (dev server) shows one movement as a row of moments. The other parameters are listed in `src/dev/soldiers.js`.
+- `src/net/ragdoll.js` drives a dead player's fall on the client only. The body lies differently on every screen. It meets the ground and the first wall in the way, nothing else.
+- `node tools/test-motion.mjs` measures foot sliding, jumps between frames and falls. It is part of `npm test`.
+
+## First-person hands
+- `src/weapons/hands-mesh.js` holds an anatomical hand cage (MakeHuman, CC0). `hands-rig.js` smooths it once on load and owns the joint table `FINGERS`/`THUMB`; the glove artwork, weights and grip solver all read that table, so change the mesh and the table together.
+- Grips are solved against the real triangles of the gun (`hands-grasp.js`). To change how something is held, edit its entry in `POSES`, or move the grip anchor of that one gun; then look at it with `hands-dev.js` `sheet()`.
+- Motion lives in `hands.js`. A reach lets go finger by finger, travels in the shape of the next grip and closes from the index down. The wrist and forearm trail behind. `alive()` adds the squeeze on a shot, the thumb on the selector (only where a left-side selector is within reach) and the regrip of a quiet hand. All of it is switched off in the viewer, which shows settled poses; check motion in the game.
